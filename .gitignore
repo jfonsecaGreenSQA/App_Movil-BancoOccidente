@@ -1,0 +1,20 @@
+target/
+.idea/
+*.iml
+.vscode/
+
+# Evidencias de recorridos manuales: contienen datos del usuario de QA
+evidencia/
+
+# Binarios de la app (confidenciales)
+*.apk
+*.ipa
+
+# Excel de control real: contiene usuarios y contraseñas de QA. Se versiona solo la plantilla
+# (datos/control_ejecucion.plantilla.xlsx); cada equipo crea su copia local.
+datos/control_ejecucion.xlsx
+~$*.xlsx
+
+# Herramientas locales del equipo
+.allure/
+.github/modernize/
