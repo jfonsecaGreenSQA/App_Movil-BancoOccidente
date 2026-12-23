@@ -168,7 +168,7 @@ Salidas: `target/resultados/resultado_ejecucion_<fecha>.xlsx`, `target/evidencia
 
 ## 8. Estado y pendientes (al 2026-12-22)
 
-- [ ] **Cambios sin commit** (migración a v5.39.0: login con usuario recordado y 4 tipos de documento, perfil/salida segura con modal, "Error de visualización", intermitencia del canal, Bre-B; ejecución en BrowserStack con túnel; se eliminó `MenuLateralScreen`). Subirlos solo cuando el usuario lo apruebe.
+- [x] Migración a v5.39.0 + BrowserStack subida a `main` (commit c33e892, 2026-12-23), aprobada por el usuario.
 - [x] LOGIN_01_002..004 (TI, PA, CE) aprobados en BrowserStack, 2026-12-22.
 - [x] LOGOUT_01_001, SALDO_01_001 y BREB_01_001 (hasta el resumen "Verifica la información") aprobados en BrowserStack, 2026-12-22.
 - [x] BREB 2026-12-23 en BrowserStack: control KUBO validado (con `cuenta_origen=8464` se detuvo sin enviar) y **transferencia real exitosa** de $1.000 desde Cuenta de Ahorro …6863 a la llave 8080813 (Ref 3570839095633411). Comprobante mapeado (`btn_transfer-breb-voucher-page_download`, "VALOR ENVIADO", "DESDE LA CUENTA", "Ref:").
