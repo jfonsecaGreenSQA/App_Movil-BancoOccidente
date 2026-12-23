@@ -6,9 +6,8 @@ import org.openqa.selenium.By;
 import java.time.Duration;
 
 /**
- * Componente "bocc-modal-confirmation". Ids tomados del código web del APK
- * (assets/public/781.*.js) y del diálogo de salida segura visto en la ejecución del 2026-10-06 08:20.
- * Confianza Media hasta confirmarlos en un UI dump en ejecución.
+ * Componente "bocc-modal-confirmation" (p. ej. "SALIDA SEGURA · ¿Estas seguro que deseas cerrar sesión…?").
+ * Confirmado en el árbol de UI de BrowserStack (Galaxy S25, app v5.39.0, 2026-12-22) · confianza Alta.
  */
 public class ConfirmacionScreenAndroid extends BaseScreenAndroid implements ConfirmacionScreen {
 

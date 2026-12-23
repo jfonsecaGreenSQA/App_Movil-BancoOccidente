@@ -32,6 +32,10 @@ public class ProductosSteps {
                 .as("El producto terminado en %s debe mostrar su nombre", producto.ultimosDigitos())
                 .isNotBlank();
         assertThat(producto.saldo())
+                .as("Punto de control: el producto %s terminado en %s muestra 'Error de visualización' "
+                        + "en lugar del saldo", producto.nombre(), producto.ultimosDigitos())
+                .doesNotContainIgnoringCase("error de visualiz");
+        assertThat(producto.saldo())
                 .as("El saldo del producto %s terminado en %s debe estar visible y en pesos "
                         + "(si 'Ocultar saldos' está activo, el saldo no se muestra)",
                         producto.nombre(), producto.ultimosDigitos())

@@ -9,7 +9,13 @@ public interface HomeScreen {
 
     boolean muestraProductos(Duration espera);
 
-    void abrirMenu();
+    /** Algún producto muestra "Error de visualización" en lugar del saldo. */
+    boolean hayErrorDeVisualizacion(Duration espera);
+
+    /** Menú del encabezado → perfil del cliente. */
+    void abrirPerfil();
+
+    void irATransferir();
 
     String nombreDeProducto(String ultimosDigitos);
 

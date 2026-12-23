@@ -5,6 +5,7 @@ import io.appium.java_client.AppiumBy;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
 import org.openqa.selenium.NoSuchElementException;
+import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.PointerInput;
@@ -14,7 +15,7 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * Selectores observados en UI dump (evidencia/recorrido_01, dump 016).
+ * Selectores observados en la grabación manual del 2026-12-22 (app v5.39.0).
  */
 public class HomeScreenAndroid extends BaseScreenAndroid implements HomeScreen {
 
@@ -22,17 +23,17 @@ public class HomeScreenAndroid extends BaseScreenAndroid implements HomeScreen {
 
     // Confianza Alta
     private static final By NAVEGACION_PRODUCTOS = porId("btn_bottom-navigation_products");
+    private static final By MENU_PERFIL = porId("btn_home_profile-menu");
     private static final By ETIQUETA_SALDO = porTexto("Saldo actual");
+    private static final By ERROR_VISUALIZACION = porTextoRegex("(?i)error de visualizaci.n");
+    private static final By WEBVIEW = By.className("android.webkit.WebView");
+    /** Alto de la barra inferior respecto al ancho del WebView: 201 px de 1080 en el Galaxy S25 y el Pixel 8. */
+    private static final double PROPORCION_ALTURA_BARRA = 0.186;
 
-    // Confianza Media: el ícono ☰ no tiene id ni texto legible; se ancla al logo del encabezado.
-    // Test ID solicitado: btn_app-header_menu
-    private static final By MENU = AppiumBy.xpath(
-            "//android.widget.Image[@content-desc='mbo-application-header-bank-img']"
-                    + "/../../preceding-sibling::android.view.View[1]");
-
+    // En el Galaxy S25 la barra inferior a veces no está en el árbol de accesibilidad: también vale el encabezado
     @Override
     public boolean estaVisible(Duration espera) {
-        return estaVisible(NAVEGACION_PRODUCTOS, espera);
+        return estaVisibleAlguno(espera, MENU_PERFIL, NAVEGACION_PRODUCTOS);
     }
 
     @Override
@@ -41,8 +42,39 @@ public class HomeScreenAndroid extends BaseScreenAndroid implements HomeScreen {
     }
 
     @Override
-    public void abrirMenu() {
-        tocar(MENU);
+    public boolean hayErrorDeVisualizacion(Duration espera) {
+        return estaVisible(ERROR_VISUALIZACION, espera);
+    }
+
+    @Override
+    public void abrirPerfil() {
+        tocar(MENU_PERFIL);
+    }
+
+    /**
+     * En el Galaxy S25 el árbol de accesibilidad del WebView no es confiable para la barra inferior: a veces no la
+     * incluye y otras la reporta desplazada ~294 px a la derecha ("Transferir" en x=534, QR en x=723), y el toque
+     * abría el lector QR. Se toca por geometría sobre el WebView nativo: la barra ocupa su franja inferior
+     * (sobre la barra del sistema) y "Transferir" es la 2.ª de 5 pestañas iguales.
+     */
+    @Override
+    public void irATransferir() {
+        esperarVisible(MENU_PERFIL, esperaMedia());
+        Rectangle web = esperarVisible(WEBVIEW, esperaMedia()).getRect();
+        // Android 15 es edge-to-edge: el WebView llega al borde y la app deja un margen para la barra del sistema
+        int limiteInferior = Math.min(web.getY() + web.getHeight(),
+                driver.manage().window().getSize().getHeight() - alturaBarraSistema());
+        int alturaBarra = (int) (web.getWidth() * PROPORCION_ALTURA_BARRA);
+        tocarEn(web.getX() + web.getWidth() * 3 / 10, limiteInferior - alturaBarra / 2);
+    }
+
+    private int alturaBarraSistema() {
+        try {
+            Object altura = driver.getSystemBars().get("navigationBar").get("height");
+            return altura instanceof Number numero ? numero.intValue() : 0;
+        } catch (RuntimeException e) {
+            return 0;
+        }
     }
 
     // Confianza Media: la tarjeta no tiene id; se ubica por los últimos dígitos del producto.

@@ -14,11 +14,14 @@ public class AutenticacionSteps {
 
     private final AutenticacionComponent autenticacion;
     private final ProductosComponent productos;
+    private final ContextoEscenario contexto;
     private final ProveedorDatos datos = ControlEjecucionExcel.instancia();
 
-    public AutenticacionSteps(AutenticacionComponent autenticacion, ProductosComponent productos) {
+    public AutenticacionSteps(AutenticacionComponent autenticacion, ProductosComponent productos,
+                              ContextoEscenario contexto) {
         this.autenticacion = autenticacion;
         this.productos = productos;
+        this.contexto = contexto;
     }
 
     @Dado("que el cliente está en la pantalla de inicio de sesión")
@@ -41,6 +44,10 @@ public class AutenticacionSteps {
         assertThat(productos.muestraProductos())
                 .as("La pantalla principal debe mostrar al menos un producto con su saldo")
                 .isTrue();
+        // En login/logout el saldo no es punto de control: solo se deja la observación en el reporte
+        if (productos.hayErrorDeVisualizacion()) {
+            contexto.observar(ProductosComponent.OBSERVACION_ERROR_VISUALIZACION);
+        }
     }
 
     @Dado("que el cliente inició sesión con el usuario {string}")
@@ -58,7 +65,7 @@ public class AutenticacionSteps {
     @Entonces("regresa a la pantalla de inicio de sesión")
     public void regresaALaPantallaDeInicioDeSesion() {
         assertThat(autenticacion.sesionCerrada())
-                .as("Tras la salida segura debe volver al inicio de sesión con la contraseña vacía")
+                .as("Tras la salida segura debe volver a la entrada del login (usuario recordado o bienvenida)")
                 .isTrue();
     }
 }

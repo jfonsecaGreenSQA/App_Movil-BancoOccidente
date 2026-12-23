@@ -12,8 +12,8 @@ public final class DriverManager {
     private DriverManager() {
     }
 
-    public static void iniciar() {
-        DRIVER.set(DriverFactory.crear());
+    public static void iniciar(String nombreSesion) {
+        DRIVER.set(DriverFactory.crear(nombreSesion));
     }
 
     public static AppiumDriver driver() {

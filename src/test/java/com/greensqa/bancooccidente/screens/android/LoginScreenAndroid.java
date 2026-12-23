@@ -2,7 +2,6 @@ package com.greensqa.bancooccidente.screens.android;
 
 import com.greensqa.bancooccidente.data.TipoDocumento;
 import com.greensqa.bancooccidente.screens.LoginScreen;
-import io.appium.java_client.AppiumBy;
 import org.openqa.selenium.By;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -12,44 +11,44 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Selectores observados en UI dump (evidencia/recorrido_01, dumps 004, 011, 014) · confianza Alta.
+ * Selectores observados en la grabación manual del 2026-12-22 (app v5.39.0) · confianza Alta,
+ * salvo las tarjetas de tipo de documento (sin id, por texto visible) · confianza Media.
+ * Test ID solicitado para las tarjetas: opt_login_document-type_&lt;codigo&gt;.
  */
 public class LoginScreenAndroid extends BaseScreenAndroid implements LoginScreen {
 
-    private static final By TIPO_DOCUMENTO = porId("lst_login_document-type");
-    private static final By TIPO_DOCUMENTO_VALOR = AppiumBy.androidUIAutomator(
-            "new UiSelector().resourceId(\"lst_login_document-type\")"
-                    + ".childSelector(new UiSelector().className(\"android.widget.EditText\"))");
-    private static final By NUMERO_DOCUMENTO = porId("txt_login_document-number");
-    private static final By CONTRASENA = porId("pwd_login_password");
-    private static final By INICIAR_SESION = porId("btn_login_submit-authenticate");
+    private static final By NUMERO_DOCUMENTO = porId("txt_login-document_number");
+    private static final By CONTINUAR = porId("btn_login-document_continue");
+    private static final By CONTRASENA = porId("txt_login-password_password");
+    private static final By INGRESAR = porId("btn_login-password_submit");
+    // Pantalla de error del backend tras "Ingresar" (observada el 2026-12-22) · confianza Alta
+    private static final By INTERMITENCIA_VOLVER = porId("btn_authentication-error-message_exit");
 
-    // Las opciones no tienen id: se usa el texto visible (Test ID solicitado: opt_login_document-type_<codigo>).
-    // "Cedula" va sin tilde tal como lo muestra la app.
-    private static final Map<TipoDocumento, String> OPCIONES_TIPO = Map.of(
-            TipoDocumento.CC, "Cedula de ciudadanía",
-            TipoDocumento.CE, "Cedula de extranjería",
-            TipoDocumento.PA, "Pasaporte",
-            TipoDocumento.TI, "Tarjeta de identidad");
+    private static final Map<TipoDocumento, String> TARJETAS_TIPO = Map.of(
+            TipoDocumento.CC, "Cédula de Ciudadanía",
+            TipoDocumento.TI, "Tarjeta de Identidad",
+            TipoDocumento.CE, "Cédula de Extranjería",
+            TipoDocumento.PA, "Pasaporte");
 
     @Override
     public boolean estaVisible(Duration espera) {
-        return estaVisible(INICIAR_SESION, espera);
+        return estaVisible(NUMERO_DOCUMENTO, espera);
     }
 
     @Override
     public void seleccionarTipoDocumento(TipoDocumento tipo) {
-        String actual = esperarVisible(TIPO_DOCUMENTO_VALOR, esperaMedia()).getText().trim();
-        if (tipo.name().equalsIgnoreCase(actual)) {
-            return;
-        }
-        tocar(TIPO_DOCUMENTO);
-        tocar(porTexto(OPCIONES_TIPO.get(tipo)));
+        tocar(porTexto(TARJETAS_TIPO.get(tipo)));
     }
 
     @Override
     public void ingresarNumeroDocumento(String numero) {
         escribir(NUMERO_DOCUMENTO, numero);
+        ocultarTeclado();
+        tocarHabilitado(CONTINUAR, "El botón 'Continuar' sigue deshabilitado: la app no aceptó el número de "
+                + "documento. Revise el usuario en la hoja Usuarios del Excel");
+        if (!estaVisible(CONTRASENA, esperaMedia())) {
+            throw new IllegalStateException("No apareció la pantalla de contraseña tras ingresar el documento");
+        }
     }
 
     @Override
@@ -57,20 +56,33 @@ public class LoginScreenAndroid extends BaseScreenAndroid implements LoginScreen
         escribir(CONTRASENA, contrasena);
     }
 
-    /** El botón se habilita solo cuando la app valida tipo, número y contraseña. */
     @Override
     public void iniciarSesion() {
         ocultarTeclado();
+        // "Listo" puede enviar el formulario por sí solo: basta con que se destape "Ingresar" o que la app avance
         try {
-            new WebDriverWait(driver, esperaMedia()).until(ExpectedConditions.elementToBeClickable(INICIAR_SESION)).click();
+            new WebDriverWait(driver, esperaMedia()).until(d -> existe(INGRESAR) || !existe(CONTRASENA));
         } catch (TimeoutException e) {
-            throw new IllegalStateException("El botón 'Iniciar sesión' sigue deshabilitado: la app no aceptó el "
-                    + "tipo/número de documento o la contraseña. Revise el usuario en la hoja Usuarios del Excel", e);
+            throw new IllegalStateException("El teclado sigue tapando el botón 'Ingresar'", e);
         }
+        if (!existe(INGRESAR)) {
+            return;
+        }
+        tocarHabilitado(INGRESAR, "El botón 'Ingresar' sigue deshabilitado: la app no aceptó la contraseña. "
+                + "Revise el usuario en la hoja Usuarios del Excel");
     }
 
     @Override
-    public boolean contrasenaVacia() {
-        return esperarVisible(CONTRASENA, esperaMedia()).getText().isEmpty();
+    public boolean hayIntermitenciaDelCanal() {
+        return existe(INTERMITENCIA_VOLVER);
+    }
+
+    private void tocarHabilitado(By boton, String motivo) {
+        try {
+            esperarEstable(boton, esperaMedia());
+            new WebDriverWait(driver, esperaMedia()).until(ExpectedConditions.elementToBeClickable(boton)).click();
+        } catch (TimeoutException e) {
+            throw new IllegalStateException(motivo, e);
+        }
     }
 }

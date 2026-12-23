@@ -1,11 +1,16 @@
 package com.greensqa.bancooccidente.screens;
 
 import com.greensqa.bancooccidente.config.Configuracion;
+import com.greensqa.bancooccidente.screens.android.AvisoSistemaScreenAndroid;
 import com.greensqa.bancooccidente.screens.android.ConfirmacionScreenAndroid;
 import com.greensqa.bancooccidente.screens.android.HomeScreenAndroid;
+import com.greensqa.bancooccidente.screens.android.LoginHomeScreenAndroid;
 import com.greensqa.bancooccidente.screens.android.LoginScreenAndroid;
-import com.greensqa.bancooccidente.screens.android.MenuLateralScreenAndroid;
 import com.greensqa.bancooccidente.screens.android.OnboardingScreenAndroid;
+import com.greensqa.bancooccidente.screens.android.PerfilClienteScreenAndroid;
+import com.greensqa.bancooccidente.screens.android.PublicidadScreenAndroid;
+import com.greensqa.bancooccidente.screens.android.TransferenciaBreBScreenAndroid;
+import com.greensqa.bancooccidente.screens.android.TransferirScreenAndroid;
 
 /**
  * Entrega la implementación de cada contrato según la plataforma configurada.
@@ -23,6 +28,13 @@ public final class Pantallas {
         };
     }
 
+    public static LoginHomeScreen loginHome() {
+        return switch (Configuracion.plataforma()) {
+            case ANDROID -> new LoginHomeScreenAndroid();
+            case IOS -> throw pendienteIos("LoginHomeScreen");
+        };
+    }
+
     public static OnboardingScreen onboarding() {
         return switch (Configuracion.plataforma()) {
             case ANDROID -> new OnboardingScreenAndroid();
@@ -37,10 +49,10 @@ public final class Pantallas {
         };
     }
 
-    public static MenuLateralScreen menuLateral() {
+    public static PerfilClienteScreen perfilCliente() {
         return switch (Configuracion.plataforma()) {
-            case ANDROID -> new MenuLateralScreenAndroid();
-            case IOS -> throw pendienteIos("MenuLateralScreen");
+            case ANDROID -> new PerfilClienteScreenAndroid();
+            case IOS -> throw pendienteIos("PerfilClienteScreen");
         };
     }
 
@@ -48,6 +60,34 @@ public final class Pantallas {
         return switch (Configuracion.plataforma()) {
             case ANDROID -> new ConfirmacionScreenAndroid();
             case IOS -> throw pendienteIos("ConfirmacionScreen");
+        };
+    }
+
+    public static TransferirScreen transferir() {
+        return switch (Configuracion.plataforma()) {
+            case ANDROID -> new TransferirScreenAndroid();
+            case IOS -> throw pendienteIos("TransferirScreen");
+        };
+    }
+
+    public static TransferenciaBreBScreen transferenciaBreB() {
+        return switch (Configuracion.plataforma()) {
+            case ANDROID -> new TransferenciaBreBScreenAndroid();
+            case IOS -> throw pendienteIos("TransferenciaBreBScreen");
+        };
+    }
+
+    public static PublicidadScreen publicidad() {
+        return switch (Configuracion.plataforma()) {
+            case ANDROID -> new PublicidadScreenAndroid();
+            case IOS -> throw pendienteIos("PublicidadScreen");
+        };
+    }
+
+    public static AvisoSistemaScreen avisoSistema() {
+        return switch (Configuracion.plataforma()) {
+            case ANDROID -> new AvisoSistemaScreenAndroid();
+            case IOS -> throw pendienteIos("AvisoSistemaScreen");
         };
     }
 

@@ -132,6 +132,7 @@ public final class ControlEjecucionExcel implements ProveedorDatos {
                 }
                 if (esSi(fila.get(COL_EJECUTAR), origen, errores)) {
                     validarUsuario(fila.get(COL_ID_USUARIO), origen, errores);
+                    validarDatosObligatorios(idCaso, fila, origen, errores);
                     activas.add(fila);
                 }
             }
@@ -141,6 +142,33 @@ public final class ControlEjecucionExcel implements ProveedorDatos {
         if (!errores.isEmpty()) {
             throw new IllegalStateException("El Excel de control " + archivo + " tiene errores:\n - "
                     + String.join("\n - ", errores));
+        }
+    }
+
+    /**
+     * Datos de entrada que cada caso exige en su hoja. Bre-B: llave de destino, monto y cuenta origen
+     * (últimos dígitos de una cuenta distinta de la KUBO; eso se controla en la app al ver el nombre de la cuenta).
+     */
+    private static final Map<String, List<String>> DATOS_OBLIGATORIOS = Map.of(
+            "CP_TRANSF_BREB_01", List.of("llave_destino", "monto", "cuenta_origen"),
+            "CP_SALDO_01", List.of("ultimos_digitos"));
+
+    private static void validarDatosObligatorios(String idCaso, Map<String, String> fila, String origen,
+                                                 List<String> errores) {
+        for (String columna : DATOS_OBLIGATORIOS.getOrDefault(idCaso, List.of())) {
+            String valor = fila.getOrDefault(columna, "");
+            if (valor.isEmpty() || valor.equalsIgnoreCase(PENDIENTE)) {
+                errores.add(origen + ": falta el dato de entrada '" + columna + "'");
+            }
+        }
+        String monto = fila.get("monto");
+        if (monto != null && !monto.isEmpty() && !monto.equalsIgnoreCase(PENDIENTE) && !monto.matches("\\d+")) {
+            errores.add(origen + ": 'monto' debe ser un entero sin separadores (valor: '" + monto + "')");
+        }
+        String cuenta = fila.get("cuenta_origen");
+        if (cuenta != null && !cuenta.isEmpty() && !cuenta.equalsIgnoreCase(PENDIENTE) && !cuenta.matches("\\d{4,}")) {
+            errores.add(origen + ": 'cuenta_origen' debe ser los últimos dígitos (mínimo 4) de la cuenta (valor: '"
+                    + cuenta + "')");
         }
     }
 

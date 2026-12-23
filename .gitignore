@@ -15,6 +15,12 @@ evidencia/
 datos/control_ejecucion.xlsx
 ~$*.xlsx
 
+# Credenciales de BrowserStack: se versiona solo config/browserstack.plantilla.properties
+config/browserstack.local.properties
+
+# Binario de BrowserStack Local (lo descarga scripts/browserstack-tunel.ps1)
+tools/
+
 # Herramientas locales del equipo
 .allure/
 .github/modernize/

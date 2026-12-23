@@ -7,6 +7,7 @@ import io.cucumber.plugin.event.EventPublisher;
 import io.cucumber.plugin.event.Result;
 import io.cucumber.plugin.event.TestCaseFinished;
 import io.cucumber.plugin.event.TestRunFinished;
+import io.cucumber.plugin.event.WriteEvent;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Font;
@@ -23,7 +24,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Plugin de Cucumber que escribe resultado_ejecucion_<fecha>.xlsx: copia del Excel de control con
@@ -32,19 +35,31 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class ResultadosExcelPlugin implements ConcurrentEventListener {
 
-    private static final List<String> COLUMNAS = List.of("estado", "duracion_s", "error", "evidencia", "fecha_ejecucion");
+    private static final List<String> COLUMNAS =
+            List.of("estado", "duracion_s", "error", "observaciones", "evidencia", "fecha_ejecucion");
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final DateTimeFormatter SUFIJO = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
 
     private final Map<String, Resultado> resultados = new ConcurrentHashMap<>();
+    private final Map<UUID, List<String>> observaciones = new ConcurrentHashMap<>();
 
-    private record Resultado(String caso, String escenario, String estado, double segundos, String error, String fecha) {
+    private record Resultado(String caso, String escenario, String estado, double segundos, String error,
+                             String observaciones, String fecha) {
     }
 
     @Override
     public void setEventPublisher(EventPublisher publicador) {
+        publicador.registerHandlerFor(WriteEvent.class, this::registrarObservacion);
         publicador.registerHandlerFor(TestCaseFinished.class, this::registrar);
         publicador.registerHandlerFor(TestRunFinished.class, evento -> escribir());
+    }
+
+    private void registrarObservacion(WriteEvent evento) {
+        String texto = evento.getText();
+        if (texto != null && texto.startsWith(Hooks.PREFIJO_OBSERVACION)) {
+            observaciones.computeIfAbsent(evento.getTestCase().getId(), k -> new CopyOnWriteArrayList<>())
+                    .add(texto.substring(Hooks.PREFIJO_OBSERVACION.length()));
+        }
     }
 
     private void registrar(TestCaseFinished evento) {
@@ -56,8 +71,9 @@ public class ResultadosExcelPlugin implements ConcurrentEventListener {
         String caso = evento.getTestCase().getTags().stream()
                 .filter(t -> t.startsWith("@CP_")).map(t -> t.substring(1)).findFirst().orElse("");
         String error = resultado.getError() == null ? "" : primeraLinea(resultado.getError().getMessage());
+        String notas = String.join(" | ", observaciones.getOrDefault(evento.getTestCase().getId(), List.of()));
         resultados.put(id, new Resultado(caso, evento.getTestCase().getName(), resultado.getStatus().name(),
-                resultado.getDuration().toMillis() / 1000.0, error, LocalDateTime.now().format(FECHA)));
+                resultado.getDuration().toMillis() / 1000.0, error, notas, LocalDateTime.now().format(FECHA)));
     }
 
     private void escribir() {
@@ -113,8 +129,9 @@ public class ResultadosExcelPlugin implements ConcurrentEventListener {
             fila.createCell(inicio).setCellValue(resultado.estado());
             fila.createCell(inicio + 1).setCellValue(resultado.segundos());
             fila.createCell(inicio + 2).setCellValue(resultado.error());
-            fila.createCell(inicio + 3).setCellValue(Files.exists(evidencia) ? evidencia.toAbsolutePath().toString() : "");
-            fila.createCell(inicio + 4).setCellValue(resultado.fecha());
+            fila.createCell(inicio + 3).setCellValue(resultado.observaciones());
+            fila.createCell(inicio + 4).setCellValue(Files.exists(evidencia) ? evidencia.toAbsolutePath().toString() : "");
+            fila.createCell(inicio + 5).setCellValue(resultado.fecha());
         }
         for (int i = 0; i < COLUMNAS.size(); i++) {
             hoja.autoSizeColumn(inicio + i);
@@ -131,7 +148,8 @@ public class ResultadosExcelPlugin implements ConcurrentEventListener {
         libro.setActiveSheet(0);
         libro.setSelectedTab(0);
 
-        List<String> columnas = List.of("id_caso", "id_ejecucion", "escenario", "estado", "duracion_s", "error");
+        List<String> columnas = List.of("id_caso", "id_ejecucion", "escenario", "estado", "duracion_s", "error",
+                "observaciones");
         Row titulo = resumen.createRow(0);
         for (int i = 0; i < columnas.size(); i++) {
             Cell celda = titulo.createCell(i);
@@ -149,6 +167,7 @@ public class ResultadosExcelPlugin implements ConcurrentEventListener {
             fila.createCell(3).setCellValue(res.estado());
             fila.createCell(4).setCellValue(res.segundos());
             fila.createCell(5).setCellValue(res.error());
+            fila.createCell(6).setCellValue(res.observaciones());
         }
         long aprobadas = resultados.values().stream().filter(x -> x.estado().equals("PASSED")).count();
         Row total = resumen.createRow(r + 1);
